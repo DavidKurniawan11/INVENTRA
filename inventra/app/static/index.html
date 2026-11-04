@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INVENTRA</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --mut:#6b7686; --line:#e3e7ee;
+          --ok:#1f8a4c; --okbg:#e6f5ec; --low:#b42318; --lowbg:#fdecea; --bad:#8a6100; --badbg:#fff4d6; --brand:#2457d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12161c; --card:#1b2028; --ink:#e8ecf2; --mut:#93a0b2; --line:#2a313c;
+            --okbg:#14301f; --lowbg:#3a1a17; --badbg:#3a2f10; --brand:#6d94ff; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:20px 16px 8px; max-width:960px; margin:auto; }
+  h1 { margin:0; font-size:22px; letter-spacing:.5px; } h1 span { color:var(--brand); }
+  p.sub { margin:2px 0 0; color:var(--mut); }
+  main { max-width:960px; margin:auto; padding:8px 16px 40px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { margin:0 0 12px; font-size:16px; }
+  form { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  button { padding:9px 14px; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--brand); border:1px solid var(--line); padding:5px 10px; }
+  .tablewrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; min-width:520px; }
+  th,td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-weight:600; font-size:13px; }
+  .pill { padding:2px 9px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .Rendah { background:var(--lowbg); color:var(--low); } .Mencukupi { background:var(--okbg); color:var(--ok); }
+  .Tidak { background:var(--badbg); color:var(--bad); }
+  ul { margin:0; padding-left:18px; } li { margin:4px 0; }
+  .note { color:var(--mut); font-size:13px; margin-top:8px; }
+  .err { color:var(--low); margin-top:8px; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>INVEN<span>TRA</span></h1>
+  <p class="sub">Intelligent Inventory &amp; Stock Assistant for Daily Goods</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Tambah barang</h2>
+    <form id="form">
+      <input name="nama_barang" placeholder="Nama barang" required>
+      <input name="satuan" placeholder="Satuan (pcs, kg)" value="pcs">
+      <input name="jumlah_stok" type="number" min="0" step="any" placeholder="Stok" required>
+      <input name="batas_minimum" type="number" min="0" step="any" placeholder="Batas minimum" required>
+      <button type="submit">Simpan</button>
+    </form>
+    <div id="err" class="err"></div>
+  </section>
+
+  <section class="card">
+    <h2>Persediaan &amp; status</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Barang</th><th>Stok</th><th>Min.</th><th>Status</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>Rekomendasi pengadaan</h2>
+    <ul id="rekom"></ul>
+    <div class="note">Rekomendasi hanya bahan pertimbangan. Keputusan pembelian tetap pada Anda.</div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cls = (st) => st === "Stok Rendah" ? "Rendah" : st === "Stok Mencukupi" ? "Mencukupi" : "Tidak";
+
+async function api(url, opt) {
+  const r = await fetch(url, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Data tidak valid, periksa kembali isian.");
+  return data;
+}
+
+async function load() {
+  const [cek, rek] = await Promise.all([api("/api/pemeriksaan-stok"), api("/api/rekomendasi")]);
+  $("#rows").innerHTML = cek.map(b => `
+    <tr><td>${esc(b.nama_barang)}</td><td>${esc(b.jumlah_stok)}</td><td>${esc(b.batas_minimum)}</td>
+    <td><span class="pill ${cls(b.status)}">${esc(b.status)}</span></td>
+    <td><button class="ghost" onclick="ubah(${b.id_barang}, ${b.jumlah_stok})">Ubah stok</button></td></tr>`).join("")
+    || `<tr><td colspan="5">Belum ada barang.</td></tr>`;
+  $("#rekom").innerHTML = rek.data.map(r =>
+    `<li><b>${esc(r.nama_barang)}</b> — saran beli ±${esc(r.jumlah_saran)} ${esc(r.satuan)}<br><small>${esc(r.alasan_rekomendasi)}</small></li>`).join("")
+    || "<li>Tidak ada barang yang perlu dibeli kembali.</li>";
+}
+
+async function ubah(id, sekarang) {
+  const v = prompt("Jumlah stok terbaru:", sekarang);
+  if (v === null) return;
+  try {
+    await api(`/api/stok/${id}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ jumlah_stok: Number(v) }) });
+    $("#err").textContent = ""; load();
+  } catch (e) { $("#err").textContent = e.message; }
+}
+
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  f.jumlah_stok = Number(f.jumlah_stok); f.batas_minimum = Number(f.batas_minimum);
+  try {
+    await api("/api/barang", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(f) });
+    e.target.reset(); $("#err").textContent = ""; load();
+  } catch (err) { $("#err").textContent = err.message; }
+});
+load();
+</script>
+</body>
+</html>
