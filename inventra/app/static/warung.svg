@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" role="img" aria-labelledby="title description">
+  <title id="title">Ilustrasi warung sembako INVENTRA</title>
+  <desc id="description">Warung hijau dengan rak mi instan, minuman, minyak goreng, dan karung beras.</desc>
+  <rect width="640" height="460" rx="34" fill="#eaf1e8"/>
+  <circle cx="522" cy="94" r="44" fill="#d2e2cf"/>
+  <path d="M92 375h456" stroke="#b9cbb6" stroke-width="8" stroke-linecap="round"/>
+  <path d="M140 183h362v190H140z" fill="#fffdf7" stroke="#315e3b" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M122 177 157 91h328l37 86H122Z" fill="#315e3b"/>
+  <path d="M149 177h350v31H149z" fill="#8ba98b"/>
+  <path d="M161 104h51v67h-51zm77 0h51v67h-51zm77 0h51v67h-51zm77 0h51v67h-51z" fill="#f3f6ef"/>
+  <path d="M169 119h35v18h-35zm77 0h35v18h-35zm77 0h35v18h-35zm77 0h35v18h-35z" fill="#d9a64e"/>
+  <path d="M162 247h312M162 309h312" stroke="#315e3b" stroke-width="8" stroke-linecap="round"/>
+  <path d="M178 219h35v27h-35zm44-4h35v31h-35zm50 4h35v27h-35zm47-4h35v31h-35zm49 4h35v27h-35zm48-4h35v31h-35z" fill="#e8a343" stroke="#b66d2e" stroke-width="3"/>
+  <path d="M181 280h21v28h-21zm31-7h23v35h-23zm37 7h21v28h-21zm31-7h23v35h-23zm38 7h21v28h-21zm31-7h23v35h-23z" fill="#68a5a2" stroke="#39766e" stroke-width="3"/>
+  <path d="M367 263h24v45h-24zm34 5h24v40h-24zm34-5h24v45h-24z" fill="#e5b34f" stroke="#9e792d" stroke-width="3"/>
+  <path d="M184 337h81v37h-81z" fill="#315e3b"/>
+  <path d="M192 344h65v21h-65z" fill="#8ba98b"/>
+  <path d="M384 330h89v44h-89z" fill="#d6b77b"/>
+  <path d="M384 343q43-25 89 0v31h-89z" fill="#c6a567"/>
+  <path d="M391 342v31m16-38v38m17-42v42m17-39v39m16-34v34" stroke="#a18552" stroke-width="3"/>
+  <path d="M281 373V291h73v82" fill="#e9c796" stroke="#315e3b" stroke-width="7"/>
+  <path d="M293 302h49v70h-49z" fill="#f4e4c9"/>
+  <circle cx="329" cy="339" r="4" fill="#315e3b"/>
+  <path d="M110 375h432v22H110z" fill="#315e3b"/>
+  <path d="M120 397v24m412-24v24" stroke="#315e3b" stroke-width="9" stroke-linecap="round"/>
+  <path d="M105 218h27v126h-27z" fill="#d8e6d5"/>
+  <path d="M96 215h45" stroke="#315e3b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M504 229h31v115h-31z" fill="#8ba98b"/>
+  <path d="M499 223h41" stroke="#315e3b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M113 152h22m374 0h21" stroke="#dce8d9" stroke-width="8" stroke-linecap="round"/>
+</svg>

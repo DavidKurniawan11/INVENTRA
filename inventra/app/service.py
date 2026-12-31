@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 
 from .agent import jalankan_agen
-from .database import audit, now
+from .database import audit, now, record_activity
 
 
 def ambil_persediaan(conn: sqlite3.Connection) -> list[dict]:
@@ -49,21 +49,82 @@ def periksa_ulang(conn: sqlite3.Connection) -> None:
     audit(conn, f"Pemeriksaan stok: {len(hasil_list)} barang, {len(rekom_list)} rekomendasi")
 
 
-def catat_stok(conn: sqlite3.Connection, id_barang: int, stok_baru: float) -> None:
+def catat_stok(
+    conn: sqlite3.Connection,
+    id_barang: int,
+    stok_baru: float,
+    *,
+    jenis: str = "penyesuaian_stok",
+    jumlah: float | None = None,
+    detail: str | None = None,
+) -> None:
     """Simpan stok baru + riwayat (NFR-08, integritas data)."""
     lama = conn.execute(
-        "SELECT jumlah_stok FROM persediaan WHERE id_barang = ?", (id_barang,)
+        """
+        SELECT p.jumlah_stok, b.nama_barang, b.satuan
+        FROM persediaan p JOIN barang b ON b.id_barang = p.id_barang
+        WHERE p.id_barang = ?
+        """,
+        (id_barang,),
     ).fetchone()
     waktu = now()
     if lama is None:
         raise LookupError("persediaan belum ada")
+    stok_sebelum = lama["jumlah_stok"]
     conn.execute(
         "UPDATE persediaan SET jumlah_stok = ?, updated_at = ? WHERE id_barang = ?",
         (stok_baru, waktu, id_barang),
     )
-    conn.execute(
+    riwayat = conn.execute(
         "INSERT INTO riwayat_stok (id_barang, stok_sebelum, stok_sesudah, waktu_perubahan)"
         " VALUES (?, ?, ?, ?)",
-        (id_barang, lama["jumlah_stok"], stok_baru, waktu),
+        (id_barang, stok_sebelum, stok_baru, waktu),
     )
-    audit(conn, f"Stok barang #{id_barang}: {lama['jumlah_stok']:g} -> {stok_baru:g}")
+    if stok_sebelum != stok_baru:
+        record_activity(
+            conn,
+            id_barang=id_barang,
+            nama_barang=lama["nama_barang"],
+            satuan=lama["satuan"],
+            jenis=jenis,
+            jumlah=jumlah,
+            stok_sebelum=stok_sebelum,
+            stok_sesudah=stok_baru,
+            detail=detail,
+            id_riwayat=riwayat.lastrowid,
+        )
+    audit(conn, f"Stok barang #{id_barang}: {stok_sebelum:g} -> {stok_baru:g}")
+
+
+def catat_transaksi_stok(
+    conn: sqlite3.Connection, id_barang: int, jenis: str, jumlah: float
+) -> None:
+    conn.execute("BEGIN IMMEDIATE")
+    row = conn.execute(
+        """
+        SELECT p.jumlah_stok, b.satuan
+        FROM persediaan p JOIN barang b ON b.id_barang = p.id_barang
+        WHERE p.id_barang = ?
+        """,
+        (id_barang,),
+    ).fetchone()
+    if row is None:
+        raise LookupError("persediaan belum ada")
+
+    stok_sebelum = row["jumlah_stok"]
+    if jenis == "penjualan":
+        if jumlah > stok_sebelum:
+            raise ValueError("Stok tidak cukup untuk jumlah penjualan tersebut.")
+        stok_baru = stok_sebelum - jumlah
+    else:
+        stok_baru = stok_sebelum + jumlah
+    detail = f"Stok akhir: {stok_baru:g} {row['satuan'] or 'unit'}"
+
+    catat_stok(
+        conn,
+        id_barang,
+        stok_baru,
+        jenis=jenis,
+        jumlah=jumlah,
+        detail=detail,
+    )
